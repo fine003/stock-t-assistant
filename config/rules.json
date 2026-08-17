@@ -1,0 +1,183 @@
+{
+  "version": "5.0",
+  "description": "量价关系选股规则 - 风险硬排除 + 量价验证 + 组合信号",
+  "categories": {
+    "buy": {
+      "name": "买入信号",
+      "description": "符合条件可考虑买入"
+    },
+    "sell": {
+      "name": "卖出信号",
+      "description": "注意风险"
+    },
+    "watch": {
+      "name": "观望",
+      "description": "需要谨慎对待"
+    },
+    "exclude": {
+      "name": "排除",
+      "description": "不建议参与"
+    }
+  },
+  "rules": {
+    "蓝筹股稳健": {
+      "category": "buy",
+      "priority": 5,
+      "description": "🏆 蓝筹股 + 低波动 + 趋势向上",
+      "conditions": [
+        {"field": "is_blue_chip", "operator": "==", "value": true, "message": "蓝筹股"},
+        {"field": "ma5_above_ma20", "operator": "==", "value": true, "message": "均线多头排列"},
+        {"field": "price_vs_ma20_pct", "operator": "<=", "value": 10, "message": "偏离≤10%"},
+        {"field": "low_liquidity", "operator": "==", "value": false, "message": "流动性充足"}
+      ]
+    },
+    "主升浪启动": {
+      "category": "buy",
+      "priority": 10,
+      "description": "🔥 连续上涨 + 均线多头 + 刚启动不是高位",
+      "conditions": [
+        {"field": "up_days", "operator": ">=", "value": 2, "message": "连续上涨2天以上"},
+        {"field": "up_days", "operator": "<=", "value": 5, "message": "连续上涨不超过5天"},
+        {"field": "ma5_above_ma10", "operator": "==", "value": true, "message": "5日均线 > 10日均线"},
+        {"field": "ma10_above_ma20", "operator": "==", "value": true, "message": "10日均线 > 20日均线"},
+        {"field": "price_vs_ma20_pct", "operator": "<=", "value": 8, "message": "偏离20日均线≤8%"}
+      ]
+    },
+    "底部倍量突破": {
+      "category": "buy",
+      "priority": 20,
+      "description": "🔥 放量上涨 + 刚突破20日线（需量能验证）",
+      "conditions": [
+        {"field": "change_pct", "operator": ">=", "value": 5, "message": "涨幅≥5%"},
+        {"field": "price_above_ma20", "operator": "==", "value": true, "message": "股价在20日均线上方"},
+        {"field": "price_vs_ma20_pct", "operator": "<=", "value": 10, "message": "偏离≤10%"},
+        {"field": "volume_ratio_vs_prev", "operator": ">=", "value": 1.5, "message": "今日量≥昨日1.5倍"},
+        {"field": "volume_ratio_5", "operator": ">=", "value": 1.5, "message": "今日量≥5日均量1.5倍"}
+      ]
+    },
+    "地量低吸": {
+      "category": "buy",
+      "priority": 25,
+      "description": "🔥 上升趋势中的缩量回调买点",
+      "conditions": [
+        {"field": "ma5_above_ma20", "operator": "==", "value": true, "message": "趋势向上"},
+        {"field": "price_vs_ma20_pct", "operator": ">=", "value": -5, "message": "股价接近20日线"},
+        {"field": "price_vs_ma20_pct", "operator": "<=", "value": 3, "message": "不远离20日线"},
+        {"field": "volume_ratio_vs_high20", "operator": "<=", "value": 0.35, "message": "缩量至20日高量峰1/3以下"}
+      ]
+    },
+    "健康回调": {
+      "category": "buy",
+      "priority": 30,
+      "description": "🔥 趋势向上 + 回调到均线支撑",
+      "conditions": [
+        {"field": "ma5_above_ma20", "operator": "==", "value": true, "message": "均线多头排列"},
+        {"field": "price_vs_ma20_pct", "operator": ">=", "value": -3, "message": "股价接近20日均线"},
+        {"field": "price_vs_ma20_pct", "operator": "<=", "value": 5, "message": "偏离≤5%"}
+      ]
+    },
+    "顶部背离共振": {
+      "category": "sell",
+      "priority": 1,
+      "description": "⚠️ MACD/RSI顶背离 + 放量滞涨",
+      "conditions": [
+        {"field": "macd_bearish_divergence", "operator": "==", "value": true, "message": "MACD顶背离"},
+        {"field": "rsi_bearish_divergence", "operator": "==", "value": true, "message": "RSI顶背离"},
+        {"field": "price_vs_ma20_pct", "operator": ">=", "value": 15, "message": "股价处于高位"}
+      ]
+    },
+    "天量天价": {
+      "category": "sell",
+      "priority": 2,
+      "description": "⚠️ 连续上涨后放量滞涨",
+      "conditions": [
+        {"field": "up_days", "operator": ">=", "value": 5, "message": "连续上涨5天以上"},
+        {"field": "price_vs_ma20_pct", "operator": ">=", "value": 15, "message": "偏离20日均线15%以上"}
+      ]
+    },
+    "高位跌破": {
+      "category": "sell",
+      "priority": 3,
+      "description": "⚠️ 高位放量跌破均线",
+      "conditions": [
+        {"field": "price_below_ma20", "operator": "==", "value": true, "message": "跌破20日均线"},
+        {"field": "change_pct", "operator": "<", "value": -3, "message": "跌幅≥3%"}
+      ]
+    },
+    "均线死叉": {
+      "category": "sell",
+      "priority": 4,
+      "description": "⚠️ 趋势转弱",
+      "conditions": [
+        {"field": "ma5_above_ma10", "operator": "==", "value": false, "message": "5日均线跌破10日均线"},
+        {"field": "ma10_above_ma20", "operator": "==", "value": false, "message": "10日均线跌破20日均线"}
+      ]
+    },
+    "放量下跌": {
+      "category": "sell",
+      "priority": 5,
+      "description": "⚠️ 放量下跌趋势反转",
+      "conditions": [
+        {"field": "change_pct", "operator": "<", "value": -3, "message": "跌幅≥3%"},
+        {"field": "price_below_ma20", "operator": "==", "value": true, "message": "跌破20日均线"},
+        {"field": "volume_surge", "operator": "==", "value": true, "message": "成交量放大"}
+      ]
+    },
+    "杠杆ETF警示": {
+      "category": "watch",
+      "priority": 50,
+      "description": "⚠️ 杠杆ETF - 风险较高",
+      "conditions": [
+        {"field": "is_leverage_etf", "operator": "==", "value": true, "message": "杠杆ETF"}
+      ]
+    },
+    "停牌排除": {
+      "category": "exclude",
+      "priority": 1,
+      "description": "❌ 停牌股票",
+      "conditions": [
+        {"field": "is_suspended", "operator": "==", "value": true, "message": "停牌中"}
+      ]
+    },
+    "仙股排除": {
+      "category": "exclude",
+      "priority": 3,
+      "description": "❌ 仙股风险 - 流动性极差",
+      "conditions": [
+        {"field": "is_penny_stock", "operator": "==", "value": true, "message": "仙股(股价<0.1)"}
+      ]
+    },
+    "小盘股排除": {
+      "category": "exclude",
+      "priority": 4,
+      "description": "❌ 小盘股 - 波动过大",
+      "conditions": [
+        {"field": "is_small_cap", "operator": "==", "value": true, "message": "小盘股(股价<1)"}
+      ]
+    },
+    "内房高风险排除": {
+      "category": "exclude",
+      "priority": 5,
+      "description": "❌ 内房高风险股 - 债务压力大",
+      "conditions": [
+        {"field": "is_real_estate_risk", "operator": "==", "value": true, "message": "内房股高风险"}
+      ]
+    },
+    "创业板排除": {
+      "category": "exclude",
+      "priority": 6,
+      "description": "❌ 创业板小盘股 - 波动大",
+      "conditions": [
+        {"field": "is_gem", "operator": "==", "value": true, "message": "创业板股票"}
+      ]
+    },
+    "低流动性排除": {
+      "category": "exclude",
+      "priority": 7,
+      "description": "❌ 流动性不足",
+      "conditions": [
+        {"field": "low_liquidity", "operator": "==", "value": true, "message": "日均成交额过低"}
+      ]
+    }
+  }
+}

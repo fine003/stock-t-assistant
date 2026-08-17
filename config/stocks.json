@@ -1,0 +1,18 @@
+{
+  "default": {
+    "ma_short": 5,
+    "ma_long": 20,
+    "target_gain": 7,
+    "max_loss": 8
+  },
+  "stocks": {
+    "07709": {
+      "name": "XL二南方海力士",
+      "ma_short": 5,
+      "ma_long": 20,
+      "target_gain": 7,
+      "max_loss": 8,
+      "buy_price": 123.33
+    }
+  }
+}

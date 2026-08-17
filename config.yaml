@@ -1,0 +1,65 @@
+# 股票做T助手 - 主配置文件
+# 所有配置项都在这里统一管理
+
+app:
+  name: "股票做T助手"
+  version: "1.0.0"
+  debug: false
+
+# 数据库配置
+database:
+  host: "127.0.0.1"
+  port: 3306
+  user: "stock_user"
+  password: ""  # 修改为你的密码
+  database: "stock_db"
+  charset: "utf8mb4"
+
+# 扫描配置
+scanner:
+  max_workers: 3  # 最大并发数
+  delay_between_requests: 1.5  # 请求间隔（秒）
+  auto_fetch_stocks: true  # 自动获取港股列表
+  batch_size: 50  # 批量扫描数量
+
+# 规则配置
+rules:
+  # 硬排除规则
+  exclusion:
+    min_price: 0.1  # 最低股价
+    min_daily_amount: 5000000  # 最低日成交额（5百万）
+
+  # 评分规则
+  scoring:
+    bottom_volume_breakout: 30  # 底部倍量突破
+    ma_multi_arrangement: 25    # 均线多头排列
+    healthy_pullback: 20        # 健康回调
+    blue_chip_stable: 15        # 蓝筹股稳健
+    volume_up: 20              # 放量阳线
+
+# 技术指标配置
+indicators:
+  ma_periods: [5, 10, 20, 60]  # 均线周期
+  rsi_periods: [6, 14]          # RSI周期
+  macd: [12, 26, 9]             # MACD参数 (fast, slow, signal)
+  kdj_period: 9                  # KDJ周期
+  boll_period: 20                # 布林带周期
+  volatility_period: 20          # 波动率计算周期
+
+# 日志配置
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  console: true  # 输出到控制台
+  file: true      # 输出到文件
+  log_dir: "logs" # 日志目录
+
+# 缓存配置
+cache:
+  hk_stock_list_hours: 24  # 港股列表缓存时间（小时）
+  stock_data_minutes: 5   # 股票数据缓存时间（分钟）
+
+# 报告配置
+report:
+  output_dir: "reports"
+  max_buy_signals: 50     # 买入信号最多显示数量
+  include_excluded: false # 是否包含排除的股票

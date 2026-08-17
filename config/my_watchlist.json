@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "name": "我的关注池",
+  "description": "用户自维护的港股+美股 watchlist",
+  "last_update": "2026-08-17",
+  "markets": ["HK", "US"],
+  "stocks": [
+    {
+      "code": "00100",
+      "market": "HK",
+      "name": "MINIMAX-W",
+      "exchange": "HKEX",
+      "note": "主力关注"
+    },
+    {
+      "code": "06166",
+      "market": "HK",
+      "name": "剑桥科技",
+      "exchange": "HKEX",
+      "note": "港股同名"
+    },
+    {
+      "code": "01286",
+      "market": "HK",
+      "name": "鹰普精密",
+      "exchange": "HKEX",
+      "note": ""
+    },
+    {
+      "code": "LUMN",
+      "market": "US",
+      "name": "Lumen Technologies",
+      "exchange": "NYSE",
+      "note": "美股光通信"
+    }
+  ],
+  "total": 4
+}

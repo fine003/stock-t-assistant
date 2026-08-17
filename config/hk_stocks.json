@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "name": "默认股票池（已废弃）",
+  "description": "此文件已废弃。系统默认走全港股自动扫描（带 24h 本地缓存）。如果你想精确扫描某个自定义列表，请用 --watchlist 参数指定自己的 JSON 文件，参考 config/my_watchlist.json 或 config/hk_stocks.json.example",
+  "last_update": "2026-08-17",
+  "stocks": [],
+  "total": 0,
+  "_deprecated_notice": "已废弃:此文件不再被默认加载。完整旧数据见 hk_stocks.json.example"
+}
