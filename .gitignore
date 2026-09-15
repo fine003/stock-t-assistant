@@ -31,3 +31,6 @@ Thumbs.db
 # Temporary
 *.tmp
 *.temp
+
+# full_screener 生成的临时报告（每次运行产生，不入库）
+full_screener/reports/
