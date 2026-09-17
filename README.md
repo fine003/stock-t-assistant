@@ -30,32 +30,37 @@
 
 ## 快速开始
 
+港股全量筛选器（在 `full_screener/` 下，自包含、可独立运行）：
+
 ```bash
-# 安装依赖
-pip install -r requirements.txt
+cd full_screener
+pip install requests pandas          # 唯一外部依赖
 
-# 运行分析
-python main.py
-
-# 扫描符合条件的股票
-python scan_test_entry.py
+python main.py                 # 全量，深筛 200 支，约 5-8 分钟
+python main.py --limit 20      # 快速测试，深筛 20 支
+python main.py --watchlist     # 只看白名单重点票（小米/药明/腾讯/药明康德/泰格）
 ```
+
+A股 / 美股的支持仅停留在**规则层**（见 `config/rules.json`），实际数据源只接了港股。
+要补 A股/美股，得另起数据源（akshare / yfinance），不在本仓库当前范围内。
 
 ## 项目结构
 
 ```
 stock-t-assistant/
-├── core/              # 核心分析模块
-│   ├── analyzer.py    # 股票分析器
-│   ├── fetcher.py     # 数据获取
-│   ├── indicators.py  # 技术指标
-│   ├── rules.py       # 选股规则
-│   └── screener.py   # 选股筛选
-├── config/            # 配置文件
-├── reports/          # 分析报告输出
-├── docs/             # 文档
-├── main.py           # 主程序
-└── scan_test_entry.py # 选股扫描入口
+├── full_screener/     # 港股全量选股器（当前主力，自包含）
+│   ├── config.py      # 所有可调参数（权重/阈值/白名单/板块映射）
+│   ├── data_source.py # 数据源（东财快照 + 腾讯K线 + 恒指 + 南向资金）
+│   ├── indicators.py  # 技术指标（纯函数，可单测）
+│   ├── risk_reward.py # 盈亏比计算
+│   ├── scoring.py     # 六维打分 + 结论
+│   └── main.py        # 主入口 + 报告输出
+├── config/            # rules.json（量价规则，逐步并入 full_screener）
+├── docs/              # 项目流程图
+├── reports/           # 历史选股报告
+├── 投资原则.md        # 选股理论的源头，规则的「宪法」
+├── 开发需求.md        # 待办清单与改动记录
+└── README.md
 ```
 
 ## 分析框架

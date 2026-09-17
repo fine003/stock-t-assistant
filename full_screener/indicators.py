@@ -43,6 +43,34 @@ def calc_rsi(closes: List[float], period: int = 14) -> Optional[float]:
     return round(100 - 100 / (1 + rs), 2)
 
 
+def calc_rsi_series(closes: List[float], period: int = 14) -> List[Optional[float]]:
+    """
+    RSI 全序列版本（简单平均法）：前 period 个值用 None 填充。
+    用于顶背离等需要历史值的场景。
+    """
+    n = len(closes)
+    rsi_full = [None] * n
+    if n < period + 1:
+        return rsi_full
+
+    gains, losses = [], []
+    for i in range(1, n):
+        chg = closes[i] - closes[i - 1]
+        gains.append(max(chg, 0))
+        losses.append(max(-chg, 0))
+
+    for i in range(period - 1, len(gains)):
+        avg_gain = sum(gains[i - period + 1:i + 1]) / period
+        avg_loss = sum(losses[i - period + 1:i + 1]) / period
+        if avg_loss == 0:
+            rsi_full[i + 1] = 100.0
+        else:
+            rs = avg_gain / avg_loss
+            rsi_full[i + 1] = round(100 - 100 / (1 + rs), 2)
+
+    return rsi_full
+
+
 def calc_macd(closes: List[float], fast=12, slow=26, signal=9) -> Dict:
     """MACD：返回 dif/dea/hist（柱=2*(dif-dea)）"""
     if len(closes) < slow + signal:
@@ -62,6 +90,47 @@ def calc_macd(closes: List[float], fast=12, slow=26, signal=9) -> Dict:
         "dea": round(dea[-1], 4),
         "hist": round(hist[-1], 4),
     }
+
+
+def calc_macd_series(closes: List[float], fast=12, slow=26, signal=9) -> Dict:
+    """
+    MACD 全序列版本：返回三个等长列表，前段用 None 填充。
+    用于顶背离等需要历史值的场景。
+
+    索引对齐说明：
+        - dif  从 K 线索引 (slow-1) 开始有值
+        - dea  从 dif_start + signal - 1 开始
+        - hist 从 dea_start 起，长度 = len(dif) - d_offset
+    """
+    n = len(closes)
+    dif_full = [None] * n
+    dea_full = [None] * n
+    hist_full = [None] * n
+
+    if n < slow + signal:
+        return {"dif": dif_full, "dea": dea_full, "hist": hist_full}
+
+    ema_fast = _ema(closes, fast)
+    ema_slow = _ema(closes, slow)
+    offset = len(ema_fast) - len(ema_slow)
+    dif = [ema_fast[i + offset] - ema_slow[i] for i in range(len(ema_slow))]
+    dea = _ema(dif, signal)
+
+    if not dea:
+        return {"dif": dif_full, "dea": dea_full, "hist": hist_full}
+
+    d_offset = len(dif) - len(dea)
+    dif_start = slow - 1
+    for i, val in enumerate(dif):
+        dif_full[dif_start + i] = val
+    dea_start = dif_start + signal - 1
+    for i, val in enumerate(dea):
+        dea_full[dea_start + i] = val
+    for i in range(d_offset, len(dif)):
+        hist_idx = dif_start + i
+        hist_full[hist_idx] = (dif[i] - dea[i - d_offset]) * 2
+
+    return {"dif": dif_full, "dea": dea_full, "hist": hist_full}
 
 
 def calc_kdj(highs: List[float], lows: List[float], closes: List[float], period=9) -> Dict:
@@ -113,25 +182,65 @@ def _up_days(closes: List[float]) -> int:
     return n
 
 
-def _bearish_divergence(closes: List[float]) -> Dict:
+def _find_swing_highs(values: List[float], window: int = 5) -> List[int]:
     """
-    顶背离检测（简化版）：
-    近 20 日价格创出新高，但近 5 日 RSI 均值 < 前 15 日 RSI 高点的 0.95 倍
+    找局部最高点（swing highs）。
+    values[i] 比左右各 window 个点都严格更高才算。
+    返回索引列表（按时间正序）。
     """
-    if len(closes) < 25:
-        return {"macd_div": False, "rsi_div": False}
-    recent = closes[-20:]
-    high_idx = recent.index(max(recent))
-    if high_idx < 15:  # 最高价不在最近5天
-        return {"macd_div": False, "rsi_div": False}
-    # 近5日 RSI 均值 vs 前15日 RSI 高点
-    rsi_now = calc_rsi(closes, 14)
-    rsi_recent = calc_rsi(closes[:-5], 14)
-    rsi_prev_high = rsi_recent  # 简化：用前移5天的 RSI 代表前期
-    return {
-        "macd_div": False,  # MACD 顶背离需更长序列，这里用 RSI 近似
-        "rsi_div": bool(rsi_now and rsi_prev_high and rsi_now < rsi_prev_high * 0.95),
-    }
+    swings = []
+    n = len(values)
+    for i in range(window, n - window):
+        if all(values[j] < values[i] for j in range(i - window, i + window + 1) if j != i):
+            swings.append(i)
+    return swings
+
+
+def _bearish_divergence(closes: List[float], highs: List[float]) -> Dict:
+    """
+    顶背离检测（标准实现）：
+    在近 60 个交易日内找两个最近的 swing highs，
+    若价格创新高（H2 > H1）但 MACD(DIF) / RSI(14) 未创新高，
+    则判为对应指标的顶背离。
+
+    依据：《投资原则》六-见顶信号 — 「多重背离共振是最强烈的顶部共振信号」。
+    修复记录：v5.1 之前此函数 macd_div 硬编码为 False、rsi_div 用前后 RSI 直接
+    相减（重叠样本导致几乎不触发），导致 rules.json 中「顶部背离共振」规则
+    形同虚设。改为 swing-high 比对 + 全序列指标后修复。
+    """
+    result = {"macd_div": False, "rsi_div": False}
+    if len(closes) < 60 or len(highs) < 60:
+        return result
+
+    lookback = 60
+    window = 5
+    offset = len(closes) - lookback
+    recent_highs = highs[-lookback:]
+
+    swing_idxs = _find_swing_highs(recent_highs, window)
+    if len(swing_idxs) < 2:
+        return result
+
+    s1, s2 = swing_idxs[-2], swing_idxs[-1]
+    p1, p2 = recent_highs[s1], recent_highs[s2]
+    if p2 <= p1:
+        return result  # 价格未创新高，不构成背离前提
+
+    idx1, idx2 = s1 + offset, s2 + offset
+
+    # MACD(DIF) 顶背离
+    macd_series = calc_macd_series(closes)
+    dif1, dif2 = macd_series["dif"][idx1], macd_series["dif"][idx2]
+    if dif1 is not None and dif2 is not None and dif2 < dif1:
+        result["macd_div"] = True
+
+    # RSI(14) 顶背离
+    rsi_series = calc_rsi_series(closes, 14)
+    rsi1, rsi2 = rsi_series[idx1], rsi_series[idx2]
+    if rsi1 is not None and rsi2 is not None and rsi2 < rsi1:
+        result["rsi_div"] = True
+
+    return result
 
 
 def calc_all(klines: List[Dict]) -> Dict:
@@ -217,7 +326,7 @@ def calc_all(klines: List[Dict]) -> Dict:
 
     # 连涨天数 / 顶背离
     r["up_days"] = _up_days(closes)
-    div = _bearish_divergence(closes)
+    div = _bearish_divergence(closes, highs)
     r["rsi_bearish_divergence"] = div["rsi_div"]
     r["macd_bearish_divergence"] = div["macd_div"]
 
@@ -236,6 +345,8 @@ if __name__ == "__main__":
             "low": price * 0.98, "close": price, "volume": random.randint(1_000_000, 5_000_000),
         })
     res = calc_all(fake)
+    print("=== 随机漫步自测 ===")
     for k in ["price", "ma5", "ma20", "ma60", "volume_ratio_5", "rsi_14",
-              "ma_bullish", "volume_price_healthy", "macd_dif", "kdj_j"]:
+              "ma_bullish", "volume_price_healthy", "macd_dif", "kdj_j",
+              "rsi_bearish_divergence", "macd_bearish_divergence"]:
         print(f"  {k}: {res.get(k)}")

@@ -51,7 +51,7 @@
         {"field": "change_pct", "operator": ">=", "value": 5, "message": "涨幅≥5%"},
         {"field": "price_above_ma20", "operator": "==", "value": true, "message": "股价在20日均线上方"},
         {"field": "price_vs_ma20_pct", "operator": "<=", "value": 10, "message": "偏离≤10%"},
-        {"field": "volume_ratio_vs_prev", "operator": ">=", "value": 1.5, "message": "今日量≥昨日1.5倍"},
+        {"field": "volume_ratio_vs_prev", "operator": ">=", "value": 2.0, "message": "今日量≥昨日2倍（倍量，对齐《投资原则》§策略2）"},
         {"field": "volume_ratio_5", "operator": ">=", "value": 1.5, "message": "今日量≥5日均量1.5倍"}
       ]
     },
